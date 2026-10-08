@@ -1,0 +1,14 @@
+meme_dict = {
+            "CRINGE": "Algo vergonhoso ou constrangedor",
+            "STALKEAR": "Investigar a vida de alguém online",
+            "LOOTEAR": "significa saquear, recolher ou coletar itens, equipamentos, munições e recursos espalhados pelo mapa, dentro de baús ou deixados por inimigos derrotados",
+            "PAPA KILL": "roubar e eliminação de outra pessoa",
+            "CAMPER": "ficar muito tempo no mesmo canto só esperando alguém chegar para matar",
+            }
+
+word = input("Qual palavra quer saber o significado").upper()
+# .lower()
+if word in meme_dict.keys():
+    print(meme_dict[word])
+else:
+    print("não encontrei")
