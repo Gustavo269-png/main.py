@@ -1,0 +1,104 @@
+import discord
+from discord.ext import commands
+import yt_dlp
+import asyncio
+
+intents = discord.Intents.default()
+intents.message_content = True
+intents.voice_states = True # Permite ao bot interagir com canais de voz
+
+bot = commands.Bot(command_prefix='!', intents=intents)
+
+# Configurações do yt-dlp para extrair apenas o áudio sem baixar o arquivo físico
+YTDL_OPTIONS = {
+    'format': 'bestaudio/best',
+    'noplaylist': True,
+    'quiet': True,
+}
+# Configurações do FFmpeg para processar o áudio via streaming estável
+FFMPEG_OPTIONS = {
+    'before_options': '-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5',
+    'options': '-vn',
+}
+
+ytdl = yt_dlp.YoutubeDL(YTDL_OPTIONS)
+
+@bot.event
+async def on_ready():
+    print(f'Fizemos login como {bot.user}')
+
+# Seus comandos antigos continuam aqui:
+@bot.command()
+async def hello(ctx):
+    await ctx.send(f'Olá! eu sou um bot {bot.user}!')
+
+@bot.command()
+async def heh(ctx, count_heh = 5):
+    await ctx.send("he" * count_heh)
+
+@bot.command()
+async def oi(ctx, x:int):
+    await ctx.send("oi" * x)
+
+@bot.command()
+async def google(ctx):
+    await ctx.send("Clique aqui para abrir o Google: https://google.com")
+
+# --- NOVOS COMANDOS DE MÚSICA ---
+
+@bot.command()
+async def join(ctx):
+    """Faz o bot entrar no canal de voz do usuário"""
+    if ctx.author.voice:
+        channel = ctx.author.voice.channel
+        if ctx.voice_client:
+            await ctx.voice_client.move_to(channel)
+        else:
+            await channel.connect()
+    else:
+        await ctx.send("Você precisa estar em um canal de voz para usar este comando!")
+
+@bot.command()
+async def leave(ctx):
+    """Faz o bot sair do canal de voz"""
+    if ctx.voice_client:
+        await ctx.voice_client.disconnect()
+        await ctx.send("Saí do canal de voz!")
+    else:
+        await ctx.send("Eu não estou em nenhum canal de voz.")
+
+@bot.command()
+async def play(ctx, *, url):
+    """Toca uma música a partir de um link ou termo de pesquisa"""
+    if not ctx.voice_client:
+        if ctx.author.voice:
+            await ctx.author.voice.channel.connect()
+        else:
+            return await ctx.send("Você precisa estar em um canal de voz primeiro!")
+
+    if ctx.voice_client.is_playing():
+        ctx.voice_client.stop()
+
+    await ctx.send("🔍 Buscando e processando o áudio... Aguarde.")
+
+    loop = asyncio.get_event_loop()
+    try:
+        if not url.startswith("http"):
+            url = f"ytsearch:{url}"
+            
+        data = await loop.run_in_executor(None, lambda: ytdl.extract_info(url, download=False))
+        
+        if 'entries' in data:
+            data = data['entries'][0]
+            
+        song_url = data['url']
+        title = data['title']
+
+        player = discord.FFmpegPCMAudio(song_url, **FFMPEG_OPTIONS)
+        ctx.voice_client.play(player)
+        
+        await ctx.send(f"🎶 Tocando agora: **{title}**")
+
+    except Exception as e:
+        print(e)
+        await ctx.send("Ocorreu um erro ao tentar tocar essa música.")
